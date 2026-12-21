@@ -20,8 +20,8 @@ st.set_page_config(
 # =============================================================================
 # 2. الأسعار الافتراضية ومعاملات LCA
 # السعر: EGP/kg | الكربون: kgCO2e/kg | الطاقة: MJ/kg
-# أسعار أكتوبر 2026 هي القيم الافتراضية، ويمكن تعديلها من الواجهة.
-# المواد ذات القيم الصفرية تحتاج إدخال سعرها ومعاملاتها قبل استخدامها.
+# الأسعار الافتراضية: أكتوبر 2026، ويمكن تعديلها من الواجهة حسب سعر السوق.
+# المواد ذات القيم الصفرية يجب إدخال سعرها ومعاملاتها قبل استخدامها.
 # =============================================================================
 DEFAULT_MATERIAL_DATA = pd.DataFrame([
     ["Cement",            4.000, 0.8600, 4.6000],
@@ -42,7 +42,7 @@ DEFAULT_MATERIAL_DATA = pd.DataFrame([
     ["SP",              110.000, 0.7200, 40.0000],
 ], columns=["Material", "Price_EGP_per_kg", "CO2_kg_per_kg", "Energy_MJ_per_kg"])
 
-BASALT_DENSITY = 2650.0  # kg/m3
+BASALT_DENSITY = 2650.0
 
 # =============================================================================
 # 3. تسجيل الدخول
@@ -55,10 +55,7 @@ def check_login():
         col_left, col_mid, col_right = st.columns([1, 2, 1])
 
         with col_left:
-            st.image(
-                "https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/OIP.jfif",
-                width=120
-            )
+            st.image("https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/OIP.jfif", width=120)
 
         with col_mid:
             st.markdown("""
@@ -72,10 +69,7 @@ def check_login():
             """, unsafe_allow_html=True)
 
         with col_right:
-            st.image(
-                "https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/LOGO.png",
-                width=120
-            )
+            st.image("https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/LOGO.png", width=120)
 
         st.markdown("<br>", unsafe_allow_html=True)
         st.divider()
@@ -90,7 +84,6 @@ def check_login():
                 else:
                     st.error("❌ Invalid Password! Please check and try again.")
         return False
-
     return True
 
 # =============================================================================
@@ -100,17 +93,12 @@ def show_academic_header():
     col_left, col_mid, col_right = st.columns([1, 3, 1])
 
     with col_left:
-        st.image(
-            "https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/LOGO.png",
-            width=130
-        )
+        st.image("https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/LOGO.png", width=130)
 
     with col_mid:
         st.markdown("""
             <div style='text-align: center;'>
-                <h1 style='color: #1E3A8A; font-size: 42px; font-weight: bold; margin-bottom: 5px;'>
-                    ASA-PREDICTION MODEL 3
-                </h1>
+                <h1 style='color: #1E3A8A; font-size: 42px; font-weight: bold; margin-bottom: 5px;'>ASA-PREDICTION MODEL 3</h1>
                 <h2 style='color: #D32F2F; font-size: 28px; font-weight: 600; margin-top: 0px; line-height: 1.3;'>
                     Multi-criteria analysis of eco-efficient concrete from Technical, Environmental and Economic aspects
                 </h2>
@@ -123,10 +111,7 @@ def show_academic_header():
         """, unsafe_allow_html=True)
 
     with col_right:
-        st.image(
-            "https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/OIP.jfif",
-            width=130
-        )
+        st.image("https://raw.githubusercontent.com/ayasanad14799-coder/ASA-PREDICTION-MODEL3-/main/OIP.jfif", width=130)
 
     st.divider()
 
@@ -144,7 +129,7 @@ def load_assets():
         return None, None
 
 # =============================================================================
-# 6. حساب أوزان المواد والتحقق من الأسعار والمعاملات
+# 6. أوزان المواد وحسابات LCA والتكلفة
 # =============================================================================
 def build_material_weights(inputs):
     return {
@@ -169,14 +154,12 @@ def build_material_weights(inputs):
 def validate_material_data(material_weights, material_data):
     errors = []
     data = material_data.set_index("Material")
-
     for material, weight in material_weights.items():
         if weight <= 0:
             continue
         if material not in data.index:
             errors.append(f"{material}: material data is missing.")
             continue
-
         row = data.loc[material]
         if row["Price_EGP_per_kg"] <= 0:
             errors.append(f"{material}: please enter the current market price.")
@@ -184,18 +167,15 @@ def validate_material_data(material_weights, material_data):
             errors.append(f"{material}: please enter the CO2 factor.")
         if row["Energy_MJ_per_kg"] <= 0:
             errors.append(f"{material}: please enter the energy factor.")
-
     return errors
 
 def calculate_lca_and_cost(material_weights, material_data, exchange_rate):
     data = material_data.set_index("Material")
     rows = []
-
     for material, weight in material_weights.items():
         price = float(data.loc[material, "Price_EGP_per_kg"])
         co2_factor = float(data.loc[material, "CO2_kg_per_kg"])
         energy_factor = float(data.loc[material, "Energy_MJ_per_kg"])
-
         rows.append({
             "Material": material,
             "Weight (kg/m³)": weight,
@@ -206,20 +186,21 @@ def calculate_lca_and_cost(material_weights, material_data, exchange_rate):
             "Energy Factor (MJ/kg)": energy_factor,
             "Energy (MJ/m³)": weight * energy_factor,
         })
-
     details = pd.DataFrame(rows)
-    total_cost_egp = details["Cost (EGP/m³)"].sum()
-    total_cost_usd = total_cost_egp / exchange_rate if exchange_rate > 0 else 0
-    total_co2 = details["CO2 (kgCO2e/m³)"].sum()
-    total_energy = details["Energy (MJ/m³)"].sum()
-
-    return total_co2, total_energy, total_cost_egp, total_cost_usd, details
+    cost_egp = details["Cost (EGP/m³)"].sum()
+    cost_usd = cost_egp / exchange_rate if exchange_rate > 0 else 0
+    return (
+        details["CO2 (kgCO2e/m³)"].sum(),
+        details["Energy (MJ/m³)"].sum(),
+        cost_egp,
+        cost_usd,
+        details
+    )
 
 # =============================================================================
 # 7. محرك التنبؤ والحساب
 # Random Forest: CS28 and STS only
-# LCA equations: CO2 and Energy
-# Market prices: Cost
+# LCA: CO2 and Energy | Market prices: Cost
 # =============================================================================
 def run_prediction_engine(inputs, material_data, exchange_rate):
     models, scaler = load_assets()
@@ -232,15 +213,12 @@ def run_prediction_engine(inputs, material_data, exchange_rate):
         return None, errors
 
     feature_list = [
-        inputs["Cement"], inputs["Water"], inputs["W_C"],
-        inputs["NCA"], inputs["NFA"],
+        inputs["Cement"], inputs["Water"], inputs["W_C"], inputs["NCA"], inputs["NFA"],
         inputs["RCA_Weight"], inputs["RCA_P"], inputs["MRCA_P"],
         inputs["RFA_Weight"], inputs["RFA_P"],
-        inputs["Fly_Ash"], inputs["Silica_Fume"], inputs["Metakaolin"],
-        inputs["GGBFS"], inputs["RHA_P"],
-        inputs["Nylon_Fiber"], inputs["Basalt_Fiber_Vol"],
-        inputs["Natural_Fiber"], inputs["SP"],
-        inputs["Agg_Size"], inputs["Density"]
+        inputs["Fly_Ash"], inputs["Silica_Fume"], inputs["Metakaolin"], inputs["GGBFS"],
+        inputs["RHA_P"], inputs["Nylon_Fiber"], inputs["Basalt_Fiber_Vol"],
+        inputs["Natural_Fiber"], inputs["SP"], inputs["Agg_Size"], inputs["Density"]
     ]
 
     vector = np.array(feature_list, dtype=float).reshape(1, -1)
@@ -253,20 +231,15 @@ def run_prediction_engine(inputs, material_data, exchange_rate):
         material_weights, material_data, exchange_rate
     )
 
-    fs = 0.62 * math.sqrt(cs28) if cs28 > 0 else 0
-    em = (4700 * math.sqrt(cs28)) / 1000 if cs28 > 0 else 0
-    cs7 = cs28 * 0.70
-    cs90 = cs28 * 1.15
-
     results = {
         "CS28": cs28,
         "STS": sts,
         "CO2": co2,
         "Energy": energy,
-        "FS": fs,
-        "EM": em,
-        "CS7": cs7,
-        "CS90": cs90,
+        "FS": 0.62 * math.sqrt(cs28) if cs28 > 0 else 0,
+        "EM": (4700 * math.sqrt(cs28)) / 1000 if cs28 > 0 else 0,
+        "CS7": cs28 * 0.70,
+        "CS90": cs28 * 1.15,
         "Cost_EGP": cost_egp,
         "Cost_USD": cost_usd,
         "Cost": cost_usd,
@@ -283,22 +256,14 @@ def show_radar_chart(results):
     cost_score = 1 - min(results["Cost_USD"] / 100, 1.0)
     energy_score = 1 - min(results["Energy"] / 3000, 1.0)
 
-    categories = [
-        "Structural Strength",
-        "CO2 Efficiency",
-        "Cost Efficiency",
-        "Energy Efficiency"
-    ]
+    categories = ["Structural Strength", "CO2 Efficiency", "Cost Efficiency", "Energy Efficiency"]
     scores = [strength_score, eco_score, cost_score, energy_score]
 
     fig = go.Figure()
     fig.add_trace(go.Scatterpolar(
-        r=scores,
-        theta=categories,
-        fill="toself",
+        r=scores, theta=categories, fill="toself",
         name="Mix Sustainability Profile",
-        line_color="#1E3A8A",
-        marker=dict(size=8)
+        line_color="#1E3A8A", marker=dict(size=8)
     ))
     fig.update_layout(
         polar=dict(radialaxis=dict(visible=True, range=[0, 1], tickformat=".1%")),
@@ -309,40 +274,28 @@ def show_radar_chart(results):
     st.plotly_chart(fig, use_container_width=True)
 
 # =============================================================================
-# 9. تسجيل النتائج في Google Sheets
+# 9. تسجيل النتائج
 # =============================================================================
 def log_prediction_to_sheets(inputs, results, price_date, exchange_rate):
     try:
         conn = st.connection("gsheets", type=GSheetsConnection)
-
         new_row = pd.DataFrame([{
             "Timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
             "Price_Date": str(price_date),
             "Exchange_Rate_EGP_USD": exchange_rate,
-            "Cement": inputs["Cement"],
-            "Water": inputs["Water"],
-            "W_C": inputs["W_C"],
-            "NCA": inputs["NCA"],
-            "NFA": inputs["NFA"],
-            "RCA_Weight": inputs["RCA_Weight"],
-            "RCA_P": inputs["RCA_P"],
-            "MRCA_Weight": inputs["MRCA_Weight"],
-            "MRCA_P": inputs["MRCA_P"],
-            "RFA_Weight": inputs["RFA_Weight"],
-            "RFA_P": inputs["RFA_P"],
-            "Fly_Ash": inputs["Fly_Ash"],
-            "Silica_Fume": inputs["Silica_Fume"],
-            "Metakaolin": inputs["Metakaolin"],
-            "GGBFS": inputs["GGBFS"],
-            "RHA_P": inputs["RHA_P"],
-            "RHA_Weight": inputs["RHA_Weight"],
+            "Cement": inputs["Cement"], "Water": inputs["Water"], "W_C": inputs["W_C"],
+            "NCA": inputs["NCA"], "NFA": inputs["NFA"],
+            "RCA_Weight": inputs["RCA_Weight"], "RCA_P": inputs["RCA_P"],
+            "MRCA_Weight": inputs["MRCA_Weight"], "MRCA_P": inputs["MRCA_P"],
+            "RFA_Weight": inputs["RFA_Weight"], "RFA_P": inputs["RFA_P"],
+            "Fly_Ash": inputs["Fly_Ash"], "Silica_Fume": inputs["Silica_Fume"],
+            "Metakaolin": inputs["Metakaolin"], "GGBFS": inputs["GGBFS"],
+            "RHA_P": inputs["RHA_P"], "RHA_Weight": inputs["RHA_Weight"],
             "Nylon_Fiber": inputs["Nylon_Fiber"],
             "Basalt_Fiber_Vol": inputs["Basalt_Fiber_Vol"],
             "Basalt_Fiber_Weight": inputs["Basalt_Fiber_Weight"],
             "Natural_Fiber": inputs["Natural_Fiber"],
-            "SP": inputs["SP"],
-            "Agg_Size": inputs["Agg_Size"],
-            "Density": inputs["Density"],
+            "SP": inputs["SP"], "Agg_Size": inputs["Agg_Size"], "Density": inputs["Density"],
             "Predicted_CS28": round(results["CS28"], 2),
             "Predicted_STS": round(results["STS"], 2),
             "Calculated_CO2": round(results["CO2"], 2),
@@ -362,7 +315,6 @@ def log_prediction_to_sheets(inputs, results, price_date, exchange_rate):
 
         conn.update(worksheet="Predictions_V3", data=updated_df)
         st.toast("✅ تم الحفظ في قاعدة البيانات بنجاح", icon="💾")
-
     except Exception as e:
         st.sidebar.error(f"Logging Error: {e}")
 
@@ -377,31 +329,21 @@ def show_input_section():
     if "material_editor_version" not in st.session_state:
         st.session_state.material_editor_version = 0
 
-    with st.expander(
-        "💲 Current Market Prices & LCA Factors - Update prices according to the market on the day of use",
-        expanded=False
-    ):
-        price_col1, price_col2, price_col3 = st.columns(3)
-
-        price_date = price_col1.date_input(
-            "Price Date",
-            value=date(2026, 10, 1),
+    with st.expander("💲 Current Market Prices & LCA Factors - Update prices according to the market on the day of use"):
+        p1, p2, p3 = st.columns(3)
+        price_date = p1.date_input(
+            "Price Date", value=date(2026, 10, 1),
             help="Default prices are October 2026 prices. Change the date when updating market prices."
         )
-        exchange_rate = price_col2.number_input(
-            "Exchange Rate (EGP/USD)",
-            min_value=0.01,
-            value=55.0,
-            step=0.10
-        )
+        exchange_rate = p2.number_input("Exchange Rate (EGP/USD)", min_value=0.01, value=55.0, step=0.10)
 
-        if price_col3.button("Reset October 2026 Defaults", use_container_width=True):
+        if p3.button("Reset October 2026 Defaults", use_container_width=True):
             st.session_state.material_data = DEFAULT_MATERIAL_DATA.copy()
             st.session_state.material_editor_version += 1
             st.rerun()
 
         st.caption(
-            "Edit Price_EGP_per_kg for every material according to the current market. "
+            "Edit the price of every material according to the current market. "
             "CO2 and energy factors are LCA factors and normally remain fixed. "
             "Materials with zero values must be completed before use."
         )
@@ -414,23 +356,16 @@ def show_input_section():
             disabled=["Material"],
             column_config={
                 "Material": st.column_config.TextColumn("Material"),
-                "Price_EGP_per_kg": st.column_config.NumberColumn(
-                    "Price (EGP/kg)", min_value=0.0, format="%.4f"
-                ),
-                "CO2_kg_per_kg": st.column_config.NumberColumn(
-                    "CO2 Factor (kgCO2e/kg)", min_value=0.0, format="%.4f"
-                ),
-                "Energy_MJ_per_kg": st.column_config.NumberColumn(
-                    "Energy Factor (MJ/kg)", min_value=0.0, format="%.4f"
-                ),
+                "Price_EGP_per_kg": st.column_config.NumberColumn("Price (EGP/kg)", min_value=0.0, format="%.4f"),
+                "CO2_kg_per_kg": st.column_config.NumberColumn("CO2 Factor (kgCO2e/kg)", min_value=0.0, format="%.4f"),
+                "Energy_MJ_per_kg": st.column_config.NumberColumn("Energy Factor (MJ/kg)", min_value=0.0, format="%.4f"),
             }
         )
         st.session_state.material_data = material_data
 
-        csv_data = material_data.to_csv(index=False).encode("utf-8")
         st.download_button(
             "Download Current Prices & Factors (CSV)",
-            data=csv_data,
+            data=material_data.to_csv(index=False).encode("utf-8"),
             file_name=f"material_prices_{price_date}.csv",
             mime="text/csv"
         )
@@ -447,36 +382,16 @@ def show_input_section():
 
     with c2:
         st.markdown("##### Aggregates")
-        total_coarse = st.number_input(
-            "Total Coarse Aggregate (kg/m³)",
-            min_value=0.0,
-            value=1000.0,
-            help="Total coarse aggregate before deducting RCA and MRCA."
-        )
-        total_fine = st.number_input(
-            "Total Fine Aggregate (kg/m³)",
-            min_value=0.0,
-            value=700.0,
-            help="Total fine aggregate before deducting RFA."
-        )
+        total_coarse = st.number_input("Total Coarse Aggregate (kg/m³)", min_value=0.0, value=1000.0)
+        total_fine = st.number_input("Total Fine Aggregate (kg/m³)", min_value=0.0, value=700.0)
         agg_size = st.number_input("Max Agg Size (mm)", min_value=0.0, value=20.0)
 
     with c3:
         st.markdown("##### Recycled Aggregates")
         rca_p = st.number_input("RCA (% of Total Coarse)", min_value=0.0, max_value=100.0, value=0.0)
         mrca_p = st.number_input("MRCA (% of Total Coarse)", min_value=0.0, max_value=100.0, value=0.0)
-        rfa_w_input = st.number_input(
-            "RFA Weight (kg/m³) - Optional",
-            min_value=0.0,
-            value=0.0,
-            help="If entered, this weight is used and RFA percentage is calculated automatically."
-        )
-        rfa_p_input = st.number_input(
-            "RFA (% of Total Fine) - If Weight Is Zero",
-            min_value=0.0,
-            max_value=100.0,
-            value=0.0
-        )
+        rfa_w_input = st.number_input("RFA Weight (kg/m³) - Optional", min_value=0.0, value=0.0)
+        rfa_p_input = st.number_input("RFA (% of Total Fine) - If Weight Is Zero", min_value=0.0, max_value=100.0, value=0.0)
 
         rca_w = total_coarse * rca_p / 100.0
         mrca_w = total_coarse * mrca_p / 100.0
@@ -484,7 +399,7 @@ def show_input_section():
 
         if rfa_w_input > 0:
             rfa_w = rfa_w_input
-            rfa_p = (rfa_w / total_fine * 100.0) if total_fine > 0 else 0.0
+            rfa_p = rfa_w / total_fine * 100.0 if total_fine > 0 else 0.0
         else:
             rfa_p = rfa_p_input
             rfa_w = total_fine * rfa_p / 100.0
@@ -497,13 +412,7 @@ def show_input_section():
         silica = st.number_input("Silica Fume (kg/m³)", min_value=0.0, value=0.0)
         mk = st.number_input("Metakaolin (kg/m³)", min_value=0.0, value=0.0)
         ggbfs = st.number_input("GGBFS (kg/m³)", min_value=0.0, value=0.0)
-        rha_p = st.number_input(
-            "RHA (% of Total Binder)",
-            min_value=0.0,
-            max_value=99.0,
-            value=0.0,
-            help="Cement entered above is the actual cement remaining after replacement."
-        )
+        rha_p = st.number_input("RHA (% of Total Binder)", min_value=0.0, max_value=99.0, value=0.0)
         nylon = st.number_input("Nylon Fiber (kg/m³)", min_value=0.0, value=0.0)
         basalt_vol = st.number_input("Basalt Fiber Vol (%)", min_value=0.0, value=0.0)
         natural = st.number_input("Natural Fiber (kg/m³)", min_value=0.0, value=0.0)
@@ -511,14 +420,12 @@ def show_input_section():
     other_binder = cement + fly_ash + silica + mk + ggbfs
     rha_w = other_binder * rha_p / (100.0 - rha_p) if rha_p > 0 else 0.0
     total_binder = other_binder + rha_w
-    basalt_w = (basalt_vol / 100.0) * 1000.0 * BASALT_DENSITY
+    basalt_w = basalt_vol / 100.0 * 1000.0 * BASALT_DENSITY
 
     st.info(
-        f"💡 **Calculated Net Weights:** "
-        f"NCA: **{nca:.1f} kg** | RCA: **{rca_w:.1f} kg** | MRCA: **{mrca_w:.1f} kg** | "
-        f"NFA: **{nfa:.1f} kg** | RFA: **{rfa_w:.1f} kg ({rfa_p:.1f}%)** | "
-        f"RHA: **{rha_w:.1f} kg** | Total Binder: **{total_binder:.1f} kg** | "
-        f"Basalt Fiber: **{basalt_w:.2f} kg**"
+        f"💡 **Calculated Net Weights:** NCA: **{nca:.1f} kg** | RCA: **{rca_w:.1f} kg** | "
+        f"MRCA: **{mrca_w:.1f} kg** | NFA: **{nfa:.1f} kg** | RFA: **{rfa_w:.1f} kg ({rfa_p:.1f}%)** | "
+        f"RHA: **{rha_w:.1f} kg** | Total Binder: **{total_binder:.1f} kg** | Basalt Fiber: **{basalt_w:.2f} kg**"
     )
 
     input_errors = []
@@ -538,30 +445,15 @@ def show_input_section():
 
     if st.button("🚀 Run Prediction & Analysis", use_container_width=True, disabled=bool(input_errors)):
         inputs = {
-            "Cement": cement,
-            "Water": water,
-            "W_C": w_c,
-            "NCA": nca,
-            "NFA": nfa,
-            "RCA_Weight": rca_w,
-            "RCA_P": rca_p,
-            "MRCA_Weight": mrca_w,
-            "MRCA_P": mrca_p,
-            "RFA_Weight": rfa_w,
-            "RFA_P": rfa_p,
-            "Fly_Ash": fly_ash,
-            "Silica_Fume": silica,
-            "Metakaolin": mk,
-            "GGBFS": ggbfs,
-            "RHA_P": rha_p,
-            "RHA_Weight": rha_w,
-            "Nylon_Fiber": nylon,
-            "Basalt_Fiber_Vol": basalt_vol,
-            "Basalt_Fiber_Weight": basalt_w,
-            "Natural_Fiber": natural,
-            "SP": sp,
-            "Agg_Size": agg_size,
-            "Density": density,
+            "Cement": cement, "Water": water, "W_C": w_c, "NCA": nca, "NFA": nfa,
+            "RCA_Weight": rca_w, "RCA_P": rca_p,
+            "MRCA_Weight": mrca_w, "MRCA_P": mrca_p,
+            "RFA_Weight": rfa_w, "RFA_P": rfa_p,
+            "Fly_Ash": fly_ash, "Silica_Fume": silica, "Metakaolin": mk, "GGBFS": ggbfs,
+            "RHA_P": rha_p, "RHA_Weight": rha_w,
+            "Nylon_Fiber": nylon, "Basalt_Fiber_Vol": basalt_vol,
+            "Basalt_Fiber_Weight": basalt_w, "Natural_Fiber": natural,
+            "SP": sp, "Agg_Size": agg_size, "Density": density,
         }
 
         with st.spinner("Processing AI Models, LCA Calculations & Logging Results..."):
@@ -571,16 +463,12 @@ def show_input_section():
                 st.error("Please complete the following material data before calculation:")
                 for error in errors:
                     st.warning(error)
-
             elif res:
                 st.success("✅ Analysis Completed: Hybrid AI-LCA-Economic Model")
                 log_prediction_to_sheets(inputs, res, price_date, exchange_rate)
 
                 t_mech, t_env, t_eco, t_details = st.tabs([
-                    "🏗️ Mechanical",
-                    "🌱 Environmental",
-                    "💰 Economic",
-                    "📋 Material Breakdown"
+                    "🏗️ Mechanical", "🌱 Environmental", "💰 Economic", "📋 Material Breakdown"
                 ])
 
                 with t_mech:
@@ -628,26 +516,19 @@ def show_optimizer():
     st.header("⚖️ AI-Based Mix Optimizer")
     st.markdown("Searches the 1,617-mix database for optimal eco-efficient alternatives.")
     st.caption("CO2 and Energy shown here are database values used for preliminary screening.")
-
     target_cs = st.number_input("Target Strength 28d (MPa)", value=40.0)
     tol = st.slider("Tolerance (± MPa)", 1.0, 10.0, 3.0)
 
     if st.button("Search Database"):
         try:
             df = pd.read_excel("Final_Dataset_Flawless.xlsx")
-            filtered = df[
-                (df["CS_28"] >= target_cs - tol) &
-                (df["CS_28"] <= target_cs + tol)
-            ]
+            filtered = df[(df["CS_28"] >= target_cs - tol) & (df["CS_28"] <= target_cs + tol)]
             if not filtered.empty:
                 top = filtered.sort_values(by=["CO2", "Energy"], ascending=[True, True]).head(5)
                 cols = ["Mix_ID", "Cement", "W_C", "CS_28", "CO2", "Energy"]
                 available = [c for c in cols if c in top.columns]
                 st.dataframe(
-                    top[available].style.highlight_min(
-                        subset=["CO2", "Energy"],
-                        color="#D1FAE5"
-                    ),
+                    top[available].style.highlight_min(subset=["CO2", "Energy"], color="#D1FAE5"),
                     use_container_width=True
                 )
             else:
@@ -656,32 +537,159 @@ def show_optimizer():
             st.error(f"Database file error: {e}")
 
 # =============================================================================
-# 12. أداء نموذج الذكاء الاصطناعي
+# 12. MCDM
+# =============================================================================
+def show_mcdm_tab():
+    st.header("🎯 Multi-Criteria Decision Making (MCDM) & Experimental Validation")
+    st.markdown("Evaluate and rank concrete mixes using **TOPSIS**, **VIKOR**, and **EDAS**.")
+
+    with st.expander("⚙️ MCDM Parameters & Weights Configuration", expanded=True):
+        w1, w2, w3, w4, w5 = st.columns(5)
+        w_cs = w1.slider("Weight: CS", 0.0, 1.0, 0.27, 0.01, key="mcdm_w_cs")
+        w_sts = w2.slider("Weight: STS", 0.0, 1.0, 0.13, 0.01, key="mcdm_w_sts")
+        w_co2 = w3.slider("Weight: CO2", 0.0, 1.0, 0.20, 0.01, key="mcdm_w_co2")
+        w_energy = w4.slider("Weight: Energy", 0.0, 1.0, 0.20, 0.01, key="mcdm_w_energy")
+        w_cost = w5.slider("Weight: Cost", 0.0, 1.0, 0.20, 0.01, key="mcdm_w_cost")
+
+        weights = np.array([w_cs, w_sts, w_co2, w_energy, w_cost], dtype=float)
+        total_weight = weights.sum()
+        if total_weight <= 0:
+            st.error("Total weight must be greater than zero.")
+            return
+        if abs(total_weight - 1.0) > 0.001:
+            st.warning(f"Total weights = {total_weight:.2f}. Weights will be normalized automatically.")
+        weights = weights / total_weight
+        st.caption(
+            f"Normalized weights: CS={weights[0]:.2f}, STS={weights[1]:.2f}, "
+            f"CO2={weights[2]:.2f}, Energy={weights[3]:.2f}, Cost={weights[4]:.2f}"
+        )
+
+    st.subheader("📊 Experimental / User Evaluated Mixes Matrix")
+    st.markdown("يمكنك تعديل القيم أو إضافة خلطات جديدة. CS وSTS معيارا منفعة، وCO2 والطاقة والتكلفة معايير تكلفة.")
+
+    default_data = pd.DataFrame({
+        "Mix_ID": [
+            "Mix 1 (Control)", "Mix 2 (Circular)", "Mix 3 (Low Carbon)",
+            "Mix 4 (Eco-Optimized)", "Mix 5 (High Strength)", "Mix 6 (Optimal Hybrid)"
+        ],
+        "CS_28 (MPa)": [47.50, 62.75, 45.50, 36.75, 82.75, 65.67],
+        "STS (MPa)": [2.31, 2.41, 2.13, 1.80, 2.22, 3.29],
+        "CO2 (kgCO2e/m3)": [321.15, 396.51, 440.73, 172.28, 408.76, 319.77],
+        "Energy (MJ/m3)": [2011.44, 2285.73, 2761.29, 1073.36, 2790.90, 1872.02],
+        "Cost (USD/m3)": [43.93, 47.45, 77.32, 46.56, 71.67, 45.60],
+    })
+
+    edited_df = st.data_editor(
+        default_data,
+        use_container_width=True,
+        num_rows="dynamic",
+        hide_index=True,
+        key="mcdm_decision_matrix"
+    )
+
+    if st.button("🚀 Run MCDM Evaluation (TOPSIS, VIKOR, EDAS)", use_container_width=True):
+        try:
+            edited_df = edited_df.dropna(subset=["Mix_ID"])
+            mix_names = edited_df["Mix_ID"].astype(str).values
+            matrix = edited_df.iloc[:, 1:6].astype(float).values
+
+            if len(matrix) < 2:
+                st.error("Please enter at least two mixes.")
+                return
+            if np.any(matrix <= 0):
+                st.error("All decision-matrix values must be greater than zero.")
+                return
+
+            criteria_types = np.array([1, 1, -1, -1, -1])
+
+            # TOPSIS
+            norm_matrix = matrix / np.sqrt(np.sum(matrix ** 2, axis=0))
+            weighted_matrix = norm_matrix * weights
+            ideal_best = np.where(criteria_types == 1, np.max(weighted_matrix, axis=0), np.min(weighted_matrix, axis=0))
+            ideal_worst = np.where(criteria_types == 1, np.min(weighted_matrix, axis=0), np.max(weighted_matrix, axis=0))
+            d_plus = np.sqrt(np.sum((weighted_matrix - ideal_best) ** 2, axis=1))
+            d_minus = np.sqrt(np.sum((weighted_matrix - ideal_worst) ** 2, axis=1))
+            topsis_score = d_minus / (d_plus + d_minus + 1e-10)
+            topsis_rank = len(topsis_score) - np.argsort(np.argsort(topsis_score))
+
+            # VIKOR
+            f_star = np.where(criteria_types == 1, np.max(matrix, axis=0), np.min(matrix, axis=0))
+            f_minus = np.where(criteria_types == 1, np.min(matrix, axis=0), np.max(matrix, axis=0))
+            f_range = np.where((f_star - f_minus) == 0, 1e-10, f_star - f_minus)
+            normalized_regret = np.zeros_like(matrix, dtype=float)
+            for j in range(matrix.shape[1]):
+                if criteria_types[j] == 1:
+                    normalized_regret[:, j] = (f_star[j] - matrix[:, j]) / f_range[j]
+                else:
+                    normalized_regret[:, j] = (matrix[:, j] - f_star[j]) / f_range[j]
+            weighted_regret = normalized_regret * weights
+            S = np.sum(weighted_regret, axis=1)
+            R = np.max(weighted_regret, axis=1)
+            Q = (
+                0.5 * (S - np.min(S)) / (np.max(S) - np.min(S) + 1e-10)
+                + 0.5 * (R - np.min(R)) / (np.max(R) - np.min(R) + 1e-10)
+            )
+            vikor_rank = np.argsort(np.argsort(Q)) + 1
+
+            # EDAS
+            average_solution = np.mean(matrix, axis=0)
+            PDA = np.zeros_like(matrix, dtype=float)
+            NDA = np.zeros_like(matrix, dtype=float)
+            for i in range(matrix.shape[0]):
+                for j in range(matrix.shape[1]):
+                    if criteria_types[j] == 1:
+                        PDA[i, j] = max(0, matrix[i, j] - average_solution[j]) / abs(average_solution[j])
+                        NDA[i, j] = max(0, average_solution[j] - matrix[i, j]) / abs(average_solution[j])
+                    else:
+                        PDA[i, j] = max(0, average_solution[j] - matrix[i, j]) / abs(average_solution[j])
+                        NDA[i, j] = max(0, matrix[i, j] - average_solution[j]) / abs(average_solution[j])
+            SP = np.sum(PDA * weights, axis=1)
+            SN = np.sum(NDA * weights, axis=1)
+            NSP = SP / (np.max(SP) + 1e-10)
+            NSN = 1 - SN / (np.max(SN) + 1e-10)
+            AS = 0.5 * (NSP + NSN)
+            edas_rank = len(AS) - np.argsort(np.argsort(AS))
+
+            result_df = pd.DataFrame({
+                "Mix ID": mix_names,
+                "TOPSIS Score": np.round(topsis_score, 4),
+                "TOPSIS Rank": topsis_rank,
+                "VIKOR S": np.round(S, 4),
+                "VIKOR R": np.round(R, 4),
+                "VIKOR Q": np.round(Q, 4),
+                "VIKOR Rank": vikor_rank,
+                "EDAS AS": np.round(AS, 4),
+                "EDAS Rank": edas_rank,
+            })
+
+            st.success("✅ MCDM Evaluation Executed Successfully!")
+            st.dataframe(result_df.sort_values(by="TOPSIS Rank"), use_container_width=True, hide_index=True)
+            st.info(
+                f"💡 **Rank 1:** TOPSIS: **{mix_names[np.argmin(topsis_rank)]}** | "
+                f"VIKOR: **{mix_names[np.argmin(vikor_rank)]}** | "
+                f"EDAS: **{mix_names[np.argmin(edas_rank)]}**"
+            )
+        except Exception as e:
+            st.error(f"Error in MCDM calculations: {e}")
+
+# =============================================================================
+# 13. Performance
 # =============================================================================
 def show_performance():
     st.header("📈 AI Model Performance & Metrics")
     st.info(
         "Random Forest is used only for compressive and splitting tensile strength. "
-        "CO2 and energy are calculated deterministically using LCA factors; therefore, "
-        "they are not evaluated as AI prediction targets."
+        "CO2 and energy are calculated using LCA factors and are not AI prediction targets."
     )
 
     target_choice = st.selectbox(
         "Select AI Target Parameter for Analysis:",
         ["Compressive Strength (CS_28)", "Tensile Strength (STS)"]
     )
-
     metrics_data = {
-        "Compressive Strength (CS_28)": {
-            "r2": "0.97", "rmse": "4.84 MPa", "mae": "3.24 MPa",
-            "cv": "0.84", "prefix": "CS_28"
-        },
-        "Tensile Strength (STS)": {
-            "r2": "0.95", "rmse": "0.32 MPa", "mae": "0.18 MPa",
-            "cv": "0.76", "prefix": "STS"
-        },
+        "Compressive Strength (CS_28)": {"r2": "0.97", "rmse": "4.84 MPa", "mae": "3.24 MPa", "cv": "0.84", "prefix": "CS_28"},
+        "Tensile Strength (STS)": {"r2": "0.95", "rmse": "0.32 MPa", "mae": "0.18 MPa", "cv": "0.76", "prefix": "STS"},
     }
-
     data = metrics_data[target_choice]
 
     c1, c2, c3, c4 = st.columns(4)
@@ -692,8 +700,8 @@ def show_performance():
 
     st.divider()
     st.subheader(f"🔬 Visual Diagnostics: {target_choice}")
-
     p1, p2 = st.columns(2)
+
     with p1:
         img_path = f"Performance_Plots/{data['prefix']}_Actual_vs_Predicted.png"
         if os.path.exists(img_path):
@@ -714,24 +722,21 @@ def show_performance():
         st.image(img_path3, caption="Feature Importance Analysis", use_container_width=True)
 
 # =============================================================================
-# 13. Feedback
+# 14. Feedback
 # =============================================================================
 def handle_feedback():
     st.header("📝 User Feedback & Experience")
     st.write("##### ⭐ How accurate do you find these results based on your lab experience?")
     stars = st.feedback("stars")
-
     st.divider()
 
     with st.form("feedback_form", clear_on_submit=True):
         st.markdown("##### 📋 Additional Comments")
         col1, col2 = st.columns(2)
-
         with col1:
             user_name = st.text_input("Full Name (Optional)")
         with col2:
             user_email = st.text_input("Email (Optional)")
-
         observation = st.text_area("Your Observations & Suggestions", height=150)
         submit = st.form_submit_button("📤 Submit Feedback", use_container_width=True)
 
@@ -745,22 +750,19 @@ def handle_feedback():
                     "Stars": stars if stars is not None else "Not rated",
                     "Feedback": observation if observation else "No comments"
                 }])
-
                 try:
                     existing_f = conn.read(worksheet="Feedback_V3", ttl=0)
                     updated_f = pd.concat([existing_f, feedback_row], ignore_index=True)
                 except Exception:
                     updated_f = feedback_row
-
                 conn.update(worksheet="Feedback_V3", data=updated_f)
                 st.success("✅ Thank you! Feedback recorded successfully in database.")
                 st.balloons()
-
             except Exception as e:
                 st.error(f"Connection Error: {e}")
 
 # =============================================================================
-# 14. التوثيق
+# 15. Documentation
 # =============================================================================
 def show_documentation():
     st.header("📚 Technical Documentation & Methodology")
@@ -769,18 +771,16 @@ def show_documentation():
     with doc_tabs[0]:
         st.subheader("Hybrid AI-LCA-Economic Model")
         st.markdown("""
-        - **AI Prediction:** Random Forest Regression predicts only 28-day compressive strength and splitting tensile strength.
-        - **Database:** 1,617 experimental samples after cleaning and preprocessing.
+        - **AI Prediction:** Random Forest predicts only CS28 and STS.
+        - **Database:** 1,617 experimental samples.
         - **Validation:** 5-Fold Cross Validation.
-        - **Carbon Footprint:** Calculated by life cycle assessment as the sum of each material weight multiplied by its CO2 factor.
-        - **Energy Demand:** Calculated as the sum of each material weight multiplied by its embodied-energy factor.
-        - **Material Cost:** Calculated from editable current market prices in EGP/kg. The user should update prices and the exchange rate on the day of use.
-        - **Default Prices:** October 2026 market prices, with a default exchange rate of 55 EGP/USD.
-        - **RHA:** Entered as a percentage of total binder. Cement input represents the actual cement remaining after replacement.
-        - **Basalt Fiber:** Entered by volume percentage and converted to weight using a density of 2650 kg/m³.
-        - **Derived Mechanical Properties:** Flexural strength and elastic modulus are estimated using ACI relationships.
+        - **CO2 and Energy:** Calculated using LCA factors.
+        - **Cost:** Calculated from editable current market prices in EGP/kg.
+        - **Default Prices:** October 2026, exchange rate 55 EGP/USD.
+        - **RHA:** Percentage of total binder; cement input is actual cement after replacement.
+        - **Basalt Fiber:** Volume percentage converted to weight using 2650 kg/m³.
+        - **MCDM:** TOPSIS, VIKOR, and EDAS using CS, STS, CO2, Energy, and Cost.
         """)
-
         st.latex(r"CO_2=\sum_i m_i \times EF_i")
         st.latex(r"Energy=\sum_i m_i \times EE_i")
         st.latex(r"Cost_{EGP}=\sum_i m_i \times P_i")
@@ -792,41 +792,30 @@ def show_documentation():
         - **CS_28:** Compressive strength at 28 days.
         - **STS:** Splitting tensile strength.
         - **LCA:** Life cycle assessment.
-        - **CO2 Factor:** Kilograms of CO2-equivalent per kilogram of material.
-        - **Energy Factor:** Megajoules of embodied energy per kilogram of material.
+        - **MCDM:** Multi-criteria decision making.
         - **RHA:** Rice husk ash.
         - **RCA:** Recycled coarse aggregate.
         - **MRCA:** Mechanically treated recycled coarse aggregate.
         - **RFA:** Recycled fine aggregate.
-        - **Radar Chart:** Visual normalization of strength, carbon, energy, and cost efficiency.
         """)
 
     with doc_tabs[2]:
         st.subheader("Disclaimer")
         st.warning("""
-        AI outputs are predictive results based on experimental datasets and should not replace laboratory testing or physical verification.
-        Carbon, energy, and cost results depend on the LCA factors, market prices, price date, and exchange rate entered by the user.
-        The researcher and the university hold no liability for misuse of these results without professional engineering supervision and compliance with applicable building codes.
+        AI outputs should not replace laboratory testing. Carbon, energy, and cost results depend on
+        the LCA factors, market prices, price date, and exchange rate entered by the user.
         """)
 
 # =============================================================================
-# 15. الدالة الرئيسية
+# 16. Main
 # =============================================================================
 def main():
     st.markdown("""
         <style>
         .footer {
-            position: fixed;
-            left: 0;
-            bottom: 0;
-            width: 100%;
-            background-color: #f1f1f1;
-            color: #555;
-            text-align: center;
-            padding: 10px;
-            font-size: 14px;
-            border-top: 1px solid #e7e7e7;
-            z-index: 999;
+            position: fixed; left: 0; bottom: 0; width: 100%;
+            background-color: #f1f1f1; color: #555; text-align: center;
+            padding: 10px; font-size: 14px; border-top: 1px solid #e7e7e7; z-index: 999;
         }
         </style>
     """, unsafe_allow_html=True)
@@ -835,18 +824,13 @@ def main():
         show_academic_header()
 
         tabs = st.tabs([
-            "🏠 Home",
-            "🚀 Predictor",
-            "⚖️ Optimizer",
-            "📈 Performance",
-            "📝 Feedback",
-            "📚 Docs"
+            "🏠 Home", "🚀 Predictor", "⚖️ Optimizer", "🎯 MCDM Analysis",
+            "📈 Performance", "📝 Feedback", "📚 Docs"
         ])
 
         with tabs[0]:
             st.markdown("### Welcome to ASA-PREDICTION MODEL 3 Dashboard")
             st.markdown("#### 🎯 Your AI-Powered Tool for Eco-Efficient Concrete Design")
-
             info_col1, info_col2 = st.columns([2, 1])
 
             with info_col1:
@@ -856,20 +840,18 @@ def main():
                 من خلال التحليل المتعدد المعايير للجوانب الفنية والبيئية والاقتصادية.
 
                 **✨ Key Features:**
-                - 🤖 Random Forest prediction of compressive and tensile strength
-                - 🌱 LCA calculation of carbon footprint and embodied energy
+                - 🤖 Random Forest prediction of CS28 and STS
+                - 🌱 LCA calculation of CO2 and embodied energy
                 - 💰 Editable current market prices for all materials
                 - ♻️ Eco-efficiency optimization engine
-                - 📊 Sustainability radar and material-by-material breakdown
+                - 🎯 TOPSIS, VIKOR, and EDAS decision analysis
                 """)
-
                 st.markdown("##### 🚀 Quick Start Guide:")
                 st.markdown("""
-                1. Navigate to **🚀 Predictor** tab.
-                2. Update material prices, price date, and exchange rate according to the current market.
-                3. Enter the concrete mix parameters.
-                4. Click **Run Prediction & Analysis**.
-                5. Review mechanical, environmental, economic, and material-breakdown results.
+                1. Open **🚀 Predictor**.
+                2. Update prices, price date, and exchange rate.
+                3. Enter mix parameters and run the analysis.
+                4. Use **🎯 MCDM Analysis** to rank alternative mixes.
                 """)
 
             with info_col2:
@@ -885,10 +867,12 @@ def main():
         with tabs[2]:
             show_optimizer()
         with tabs[3]:
-            show_performance()
+            show_mcdm_tab()
         with tabs[4]:
-            handle_feedback()
+            show_performance()
         with tabs[5]:
+            handle_feedback()
+        with tabs[6]:
             show_documentation()
 
         st.markdown("""
