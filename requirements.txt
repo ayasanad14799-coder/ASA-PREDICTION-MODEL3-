@@ -1,8 +1,9 @@
 streamlit
 pandas
 numpy
-scikit-learn
 plotly
 joblib
+scikit-learn
+shap
 openpyxl
-st-gsheets-connection
+streamlit-gsheets
