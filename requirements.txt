@@ -6,4 +6,4 @@ joblib
 scikit-learn
 shap
 openpyxl
-streamlit-gsheets
+st-gsheets-connection
